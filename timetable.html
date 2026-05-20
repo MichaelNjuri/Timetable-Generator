@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Class Timetable — TRIM2 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#f5f4f0;--surface:#ffffff;--border:#e0ddd6;--border-strong:#b8b4aa;
+  --text:#1c1b18;--text-2:#5a574f;--text-3:#9a9790;
+  --radius:8px;--shadow:0 1px 4px rgba(0,0,0,.08);--shadow-md:0 6px 20px rgba(0,0,0,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:13px;min-height:100vh}
+.page{max-width:1280px;margin:0 auto;padding:24px 20px 60px}
+.page-header{margin-bottom:18px}
+.page-header h1{font-size:21px;font-weight:700;letter-spacing:-.02em}
+.page-header p{font-size:12px;color:var(--text-3);margin-top:2px}
+
+/* Toolbar */
+.toolbar{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;box-shadow:var(--shadow)}
+.slabel{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.sep{width:1px;height:20px;background:var(--border);flex-shrink:0}
+input[type=text],input[type=number],select{height:32px;border:1px solid var(--border);border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text);background:var(--surface);padding:0 10px;outline:none;transition:border-color .15s}
+input[type=text]:focus,input[type=number]:focus,select:focus{border-color:#999}
+input[type=color]{width:32px;height:32px;padding:2px;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;background:var(--surface)}
+select{padding:0 8px;cursor:pointer}
+button{height:32px;padding:0 13px;border:1px solid var(--border);border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;color:var(--text);background:var(--surface);cursor:pointer;transition:all .15s}
+button:hover{background:var(--bg);border-color:var(--border-strong)}
+.btn-add{background:var(--text);color:#fff;border-color:var(--text)}
+.btn-add:hover{background:#333}
+.btn-danger{color:#c00}
+.btn-danger:hover{background:#fff5f5;border-color:#fcc}
+
+/* Clear bar */
+.clear-bar{display:none;align-items:center;gap:8px;padding:7px 12px;background:#fff5f5;border:1px solid #fcc;border-radius:var(--radius);margin-bottom:10px}
+.clear-bar.open{display:flex}
+.clear-bar span{font-size:12px;color:#c00;font-weight:500}
+.btn-confirm-clear{background:#e24b4a;color:#fff;border-color:#e24b4a;height:28px}
+.btn-confirm-clear:hover{background:#c73b3a}
+
+/* Settings */
+.settings-panel{display:none;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.settings-panel.open{display:block}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.s-field label{display:block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3);margin-bottom:5px}
+.s-field input,.s-field select{width:100%}
+.day-checks{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.day-checks label{display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;color:var(--text-2)}
+
+/* TT header */
+.tt-header{margin-bottom:12px}
+.tt-title{font-size:20px;font-weight:700;letter-spacing:-.015em}
+.tt-sub{font-size:12px;color:var(--text-3);margin-top:2px}
+.tt-generated{font-size:11px;color:var(--text-3);font-family:'DM Mono',monospace;margin-top:1px}
+
+/* Timeline grid */
+.tt-outer{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:var(--shadow)}
+.tt-grid{display:flex;flex-direction:column;min-width:700px}
+.time-header{display:flex;border-bottom:1px solid var(--border)}
+.time-header .day-label-cell{flex-shrink:0;background:#f0efe9;border-right:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3);padding:8px 4px}
+.time-header .time-cols{flex:1;display:flex;background:#f0efe9}
+.time-tick{flex:1;text-align:center;font-size:10px;font-weight:500;font-family:'DM Mono',monospace;color:var(--text-3);padding:8px 2px;border-left:1px solid var(--border)}
+.time-tick:first-child{border-left:none}
+.day-row{display:flex;border-top:1px solid var(--border)}
+.day-name{flex-shrink:0;background:#f7f6f2;border-right:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text-2)}
+.day-lane{flex:1;position:relative;cursor:pointer;background:var(--surface)}
+.day-lane:hover .lane-hint{opacity:1}
+.lane-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-3);opacity:0;transition:opacity .2s;pointer-events:none;user-select:none}
+.hour-line{position:absolute;top:0;bottom:0;width:1px;background:var(--border);pointer-events:none}
+
+/* Slot */
+.slot{position:absolute;top:4px;bottom:4px;border-radius:8px;border-left:4px solid rgba(0,0,0,0.2);padding:7px 10px 6px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;overflow:hidden;transition:filter .15s,box-shadow .15s}
+.slot:hover{filter:brightness(.94);box-shadow:0 2px 8px rgba(0,0,0,.15);z-index:10}
+.slot .s-code{font-size:10px;font-weight:700;font-family:'DM Mono',monospace;letter-spacing:.04em;margin-bottom:1px;opacity:.85}
+.slot .s-name{font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.slot .s-room{font-size:10px;opacity:.6;font-style:italic;margin-top:1px}
+.slot .s-bottom{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px;flex-wrap:wrap}
+.slot .s-time{font-size:10px;font-family:'DM Mono',monospace;opacity:.65;white-space:nowrap}
+.slot .s-badge{font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;letter-spacing:.06em;text-transform:uppercase;flex-shrink:0;white-space:nowrap}
+.physical-badge{background:rgba(0,0,0,0.15)}
+.online-badge{background:rgba(255,255,255,0.55);border:1px solid rgba(0,0,0,0.2)}
+.slot .s-del{position:absolute;top:4px;right:6px;font-size:14px;cursor:pointer;opacity:0;transition:opacity .15s;background:transparent;border:none;color:inherit;padding:0;line-height:1;font-weight:700}
+.slot:hover .s-del{opacity:.65}
+
+/* Footer area — fully dynamic, hidden when empty */
+.tt-footer{margin-top:14px}
+.legend-wrap{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.leg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2)}
+.leg-dot{width:13px;height:13px;border-radius:3px;flex-shrink:0;border-left:3px solid rgba(0,0,0,.22)}
+.mode-key{display:flex;gap:16px;font-size:11px;color:var(--text-3);align-items:center;flex-wrap:wrap}
+.mode-key span{display:flex;align-items:center;gap:5px}
+.key-physical{display:inline-block;width:30px;height:11px;border-radius:3px;background:rgba(0,0,0,0.14)}
+.key-online{display:inline-block;width:30px;height:11px;border-radius:3px;background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.2)}
+.hint-text{color:var(--text-3);font-size:11px}
+
+/* Modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border-radius:14px;padding:22px;width:370px;max-width:95vw;box-shadow:var(--shadow-md)}
+.modal h3{font-size:16px;font-weight:700;margin-bottom:14px}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3);margin-bottom:5px}
+.field input,.field select{width:100%}
+.field input[type=color]{width:48px;height:34px}
+.field-row{display:flex;gap:8px}
+.field-row .field{flex:1}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.modal-btns button{height:34px;font-size:13px;padding:0 16px}
+.btn-save{background:var(--text);color:#fff;border-color:var(--text)}
+.btn-save:hover{background:#333}
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="page-header">
+  <h1>Class timetable generator</h1>
+  <p>Slots sit exactly where they fall in time · Click a slot to edit · Click a day lane to add</p>
+</div>
+
+<div class="toolbar">
+  <span class="slabel">Add</span>
+  <input type="text" id="inp-code" placeholder="Code e.g. CPP 2202" style="width:120px"/>
+  <input type="text" id="inp-name" placeholder="Subject name" style="width:165px"/>
+  <input type="text" id="inp-room" placeholder="Room" style="width:60px"/>
+  <select id="inp-mode"><option value="physical">Physical</option><option value="online">Online</option></select>
+  <input type="color" id="inp-color" value="#1D9E75"/>
+  <div class="sep"></div>
+  <select id="inp-day"><option>Mon</option><option>Tue</option><option>Wed</option><option>Thu</option><option>Fri</option><option>Sat</option></select>
+  <select id="inp-start"></select>
+  <select id="inp-end"></select>
+  <button class="btn-add" onclick="addSlot()">+ Add</button>
+  <div class="sep"></div>
+  <button onclick="toggleSettings()">⚙ Layout</button>
+  <button class="btn-danger" onclick="showClearConfirm()">Clear all</button>
+</div>
+
+<div class="clear-bar" id="clear-bar">
+  <span>Remove all slots?</span>
+  <button class="btn-confirm-clear" onclick="doClear()">Yes, clear</button>
+  <button onclick="hideClearConfirm()">Cancel</button>
+</div>
+
+<div class="settings-panel" id="settings-panel">
+  <div class="settings-grid">
+    <div class="s-field"><label>Start hour</label><select id="cfg-start" onchange="rebuild()"></select></div>
+    <div class="s-field"><label>End hour</label><select id="cfg-end" onchange="rebuild()"></select></div>
+    <div class="s-field"><label>Row height (px)</label><input type="number" id="cfg-rowh" value="90" min="50" max="200" step="4" onchange="rebuild()"/></div>
+    <div class="s-field"><label>Font size (px)</label><input type="number" id="cfg-font" value="12" min="9" max="18" step="1" onchange="rebuild()"/></div>
+    <div class="s-field"><label>Day label width (px)</label><input type="number" id="cfg-dayw" value="70" min="40" max="130" step="4" onchange="rebuild()"/></div>
+    <div class="s-field"><label>Show days</label><div class="day-checks" id="day-checks"></div></div>
+    <div class="s-field"><label>Title</label><input type="text" id="cfg-title" value="Class timetable" oninput="applyTitle()"/></div>
+    <div class="s-field"><label>Subtitle</label><input type="text" id="cfg-sub" value="Personalized Schedule · May – Aug 2026" oninput="applyTitle()"/></div>
+  </div>
+</div>
+
+<div class="tt-header">
+  <div class="tt-title" id="tt-title"></div>
+  <div class="tt-sub" id="tt-sub"></div>
+  <div class="tt-generated" id="tt-generated"></div>
+</div>
+
+<div class="tt-outer"><div class="tt-grid" id="tt-grid"></div></div>
+
+<!-- Footer: legend + mode key + hint — all dynamic, shown only when relevant -->
+<div class="tt-footer" id="tt-footer" style="display:none">
+  <div class="legend-wrap" id="legend"></div>
+  <div class="mode-key" id="mode-key"></div>
+</div>
+
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h3>Edit slot</h3>
+    <div class="field"><label>Unit code</label><input type="text" id="m-code"/></div>
+    <div class="field"><label>Subject name</label><input type="text" id="m-name"/></div>
+    <div class="field-row">
+      <div class="field"><label>Room</label><input type="text" id="m-room"/></div>
+      <div class="field"><label>Mode</label><select id="m-mode"><option value="physical">Physical</option><option value="online">Online</option></select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Day</label><select id="m-day"><option>Mon</option><option>Tue</option><option>Wed</option><option>Thu</option><option>Fri</option><option>Sat</option></select></div>
+      <div class="field"><label>Start</label><select id="m-start"></select></div>
+      <div class="field"><label>End</label><select id="m-end"></select></div>
+    </div>
+    <div class="field"><label>Colour</label><input type="color" id="m-color" value="#1D9E75"/></div>
+    <div class="modal-btns">
+      <button onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveModal()">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ALL_DAYS=['Mon','Tue','Wed','Thu','Fri','Sat'];
+let cfg={start:8,end:19,rowH:90,font:12,dayW:70,days:['Mon','Tue','Wed','Thu','Fri']};
+let slots=[];
+let editIdx=-1;
+
+function fmt(h){return String(h).padStart(2,'0')+':00'}
+function fmtRange(s,d){return fmt(s)+'–'+fmt(s+d)}
+
+function populateSelect(id,def){
+  const el=document.getElementById(id);if(!el)return;
+  el.innerHTML='';
+  for(let h=0;h<24;h++){const o=document.createElement('option');o.value=h;o.textContent=fmt(h);el.appendChild(o);}
+  el.value=def;
+}
+
+function initSelects(){
+  populateSelect('inp-start',8);populateSelect('inp-end',10);
+  populateSelect('m-start',8);populateSelect('m-end',10);
+  populateSelect('cfg-start',8);populateSelect('cfg-end',19);
+  const dc=document.getElementById('day-checks');dc.innerHTML='';
+  ALL_DAYS.forEach(d=>{
+    const lbl=document.createElement('label');
+    const cb=document.createElement('input');cb.type='checkbox';cb.value=d;cb.checked=cfg.days.includes(d);
+    cb.onchange=()=>{cfg.days=ALL_DAYS.filter(x=>dc.querySelector('input[value="'+x+'"]')?.checked);rebuild();};
+    lbl.appendChild(cb);lbl.appendChild(document.createTextNode(' '+d));dc.appendChild(lbl);
+  });
+}
+
+function rebuild(){
+  cfg.start=+document.getElementById('cfg-start').value;
+  cfg.end=+document.getElementById('cfg-end').value;
+  if(cfg.end<=cfg.start)cfg.end=cfg.start+1;
+  cfg.rowH=+document.getElementById('cfg-rowh').value;
+  cfg.font=+document.getElementById('cfg-font').value;
+  cfg.dayW=+document.getElementById('cfg-dayw').value;
+
+  const totalHours=cfg.end-cfg.start;
+  const grid=document.getElementById('tt-grid');
+  grid.innerHTML='';
+
+  // Time header
+  const header=document.createElement('div');
+  header.className='time-header';
+  const dlc=document.createElement('div');
+  dlc.className='day-label-cell';
+  dlc.style.cssText='width:'+cfg.dayW+'px;min-width:'+cfg.dayW+'px;font-size:'+cfg.font+'px';
+  dlc.textContent='DAY / TIME';
+  header.appendChild(dlc);
+  const timeCols=document.createElement('div');
+  timeCols.className='time-cols';
+  for(let h=cfg.start;h<cfg.end;h++){
+    const tick=document.createElement('div');tick.className='time-tick';
+    tick.textContent=fmt(h);tick.style.fontSize=cfg.font+'px';
+    timeCols.appendChild(tick);
+  }
+  header.appendChild(timeCols);
+  grid.appendChild(header);
+
+  // Day rows
+  cfg.days.forEach(day=>{
+    const row=document.createElement('div');
+    row.className='day-row';row.style.height=cfg.rowH+'px';
+
+    const nameEl=document.createElement('div');
+    nameEl.className='day-name';
+    nameEl.style.cssText='width:'+cfg.dayW+'px;min-width:'+cfg.dayW+'px;font-size:'+Math.max(10,cfg.font)+'px';
+    nameEl.textContent=day.toUpperCase();
+    row.appendChild(nameEl);
+
+    const lane=document.createElement('div');lane.className='day-lane';
+
+    // Hour grid lines
+    for(let i=1;i<totalHours;i++){
+      const line=document.createElement('div');line.className='hour-line';
+      line.style.left=(i/totalHours*100)+'%';lane.appendChild(line);
+    }
+
+    // Lane hint (only shown when no slots on this day)
+    const hasSlots=slots.some(s=>s.day===day&&s.start<cfg.end&&s.start+s.dur>cfg.start);
+    if(!hasSlots){
+      const hint=document.createElement('div');hint.className='lane-hint';
+      hint.textContent='Click to add';lane.appendChild(hint);
+    }
+
+    // Click to prefill
+    lane.addEventListener('click',function(e){
+      if(e.target.closest('.slot'))return;
+      const rect=lane.getBoundingClientRect();
+      const ratio=(e.clientX-rect.left)/rect.width;
+      const snapped=Math.max(cfg.start,Math.min(cfg.end-1,Math.floor(cfg.start+ratio*totalHours)));
+      prefillAdd(day,snapped);
+    });
+
+    // Slots
+    slots.forEach((s,si)=>{
+      if(s.day!==day)return;
+      if(s.start+s.dur<=cfg.start||s.start>=cfg.end)return;
+      const clampedStart=Math.max(s.start,cfg.start);
+      const clampedEnd=Math.min(s.start+s.dur,cfg.end);
+      const leftPct=((clampedStart-cfg.start)/totalHours)*100;
+      const widthPct=((clampedEnd-clampedStart)/totalHours)*100;
+
+      const div=document.createElement('div');div.className='slot';
+      div.style.left=leftPct+'%';
+      div.style.width='calc('+widthPct+'% - 4px)';
+      div.style.background=s.color;
+      div.style.color=contrastColor(s.color);
+      div.style.borderLeftColor=darken(s.color,65);
+      div.style.fontSize=cfg.font+'px';
+
+      const isOnline=s.mode==='online';
+      div.innerHTML=
+        '<div>'+
+          '<div class="s-code">'+(s.code||'')+'</div>'+
+          '<div class="s-name" style="font-size:'+cfg.font+'px">'+s.name+'</div>'+
+          (s.room?'<div class="s-room">'+s.room+'</div>':'')+
+        '</div>'+
+        '<div class="s-bottom">'+
+          '<span class="s-time">'+fmtRange(s.start,s.dur)+'</span>'+
+          '<span class="s-badge '+(isOnline?'online-badge':'physical-badge')+'">'+(isOnline?'Online':'Physical')+'</span>'+
+        '</div>'+
+        '<button class="s-del" onclick="event.stopPropagation();deleteSlot('+si+')" title="Remove">×</button>';
+      div.onclick=()=>openModal(si);
+      lane.appendChild(div);
+    });
+
+    row.appendChild(lane);grid.appendChild(row);
+  });
+
+  updateFooter();
+  updateMeta();
+}
+
+function contrastColor(hex){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return (r*299+g*587+b*114)/1000>145?'#1a1a17':'#f0ede8';
+}
+function darken(hex,amt){
+  let r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return '#'+[Math.max(0,r-amt),Math.max(0,g-amt),Math.max(0,b-amt)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+
+function prefillAdd(day,hour){
+  document.getElementById('inp-day').value=day;
+  document.getElementById('inp-start').value=hour;
+  document.getElementById('inp-end').value=Math.min(23,hour+2);
+  document.getElementById('inp-name').focus();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function addSlot(){
+  const name=document.getElementById('inp-name').value.trim();
+  if(!name){document.getElementById('inp-name').focus();return;}
+  const start=+document.getElementById('inp-start').value;
+  const end=+document.getElementById('inp-end').value;
+  slots.push({
+    code:document.getElementById('inp-code').value.trim(),
+    name,room:document.getElementById('inp-room').value.trim(),
+    mode:document.getElementById('inp-mode').value,
+    color:document.getElementById('inp-color').value,
+    day:document.getElementById('inp-day').value,
+    start,dur:Math.max(1,end-start)
+  });
+  document.getElementById('inp-name').value='';
+  document.getElementById('inp-code').value='';
+  document.getElementById('inp-room').value='';
+  rebuild();
+}
+
+function deleteSlot(i){slots.splice(i,1);rebuild();}
+function showClearConfirm(){document.getElementById('clear-bar').classList.add('open');}
+function hideClearConfirm(){document.getElementById('clear-bar').classList.remove('open');}
+function doClear(){slots=[];hideClearConfirm();rebuild();}
+
+function openModal(i){
+  editIdx=i;const s=slots[i];
+  document.getElementById('m-code').value=s.code||'';
+  document.getElementById('m-name').value=s.name;
+  document.getElementById('m-room').value=s.room||'';
+  document.getElementById('m-mode').value=s.mode||'physical';
+  document.getElementById('m-day').value=s.day;
+  document.getElementById('m-start').value=s.start;
+  document.getElementById('m-end').value=s.start+s.dur;
+  document.getElementById('m-color').value=s.color;
+  document.getElementById('modal-bg').classList.add('open');
+}
+function closeModal(){document.getElementById('modal-bg').classList.remove('open');editIdx=-1;}
+function saveModal(){
+  if(editIdx<0)return;
+  const start=+document.getElementById('m-start').value;
+  const end=+document.getElementById('m-end').value;
+  slots[editIdx]={
+    code:document.getElementById('m-code').value.trim(),
+    name:document.getElementById('m-name').value.trim()||slots[editIdx].name,
+    room:document.getElementById('m-room').value.trim(),
+    mode:document.getElementById('m-mode').value,
+    color:document.getElementById('m-color').value,
+    day:document.getElementById('m-day').value,
+    start,dur:Math.max(1,end-start)
+  };
+  closeModal();rebuild();
+}
+
+function toggleSettings(){document.getElementById('settings-panel').classList.toggle('open');}
+function applyTitle(){
+  document.getElementById('tt-title').textContent=document.getElementById('cfg-title').value;
+  document.getElementById('tt-sub').textContent=document.getElementById('cfg-sub').value;
+}
+function updateMeta(){
+  const d=new Date();
+  document.getElementById('tt-generated').textContent='Generated: '+d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+}
+
+function updateFooter(){
+  const footer=document.getElementById('tt-footer');
+  const legend=document.getElementById('legend');
+  const modeKey=document.getElementById('mode-key');
+
+  if(slots.length===0){
+    footer.style.display='none';
+    legend.innerHTML='';
+    modeKey.innerHTML='';
+    return;
+  }
+
+  footer.style.display='block';
+
+  // Legend — one entry per unique unit
+  const seen={};
+  slots.forEach(s=>{
+    const k=(s.code||'')+s.name;
+    if(!seen[k])seen[k]={label:(s.code?s.code+' — ':'')+s.name,color:s.color};
+  });
+  legend.innerHTML='';
+  Object.values(seen).forEach(({label,color})=>{
+    const d=document.createElement('div');d.className='leg';
+    d.innerHTML='<div class="leg-dot" style="background:'+color+';border-left-color:'+darken(color,65)+'"></div><span>'+label+'</span>';
+    legend.appendChild(d);
+  });
+
+  // Mode key — only show physical/online badges that are actually used
+  const hasPhysical=slots.some(s=>s.mode==='physical'||!s.mode);
+  const hasOnline=slots.some(s=>s.mode==='online');
+  modeKey.innerHTML='';
+  if(hasPhysical){
+    const s=document.createElement('span');
+    s.innerHTML='<span class="key-physical"></span>Physical';
+    modeKey.appendChild(s);
+  }
+  if(hasOnline){
+    const s=document.createElement('span');
+    s.innerHTML='<span class="key-online"></span>Online';
+    modeKey.appendChild(s);
+  }
+  // Always show the usage hint
+  const hint=document.createElement('span');
+  hint.className='hint-text';
+  hint.style.marginLeft='8px';
+  hint.textContent='· Click slot to edit  ·  Click day lane to add at that time';
+  modeKey.appendChild(hint);
+}
+
+document.getElementById('modal-bg').addEventListener('click',function(e){if(e.target===this)closeModal();});
+
+initSelects();applyTitle();
+
+// Start with YOUR actual timetable data — clear all to start fresh
+slots=[
+  {code:'PSM 2101',name:'Supply Chain Management',    room:'',     mode:'physical',color:'#1D9E75',day:'Mon',start:8, dur:2},
+  {code:'LAW 3102',name:'Commercial Law',              room:'',     mode:'physical',color:'#E8930A',day:'Mon',start:11,dur:3},
+  {code:'CPP 2203',name:'Electronic Business Systems', room:'',     mode:'physical',color:'#D4537E',day:'Tue',start:11,dur:3},
+  {code:'STA 1201',name:'Probability and Statistics I',room:'',     mode:'physical',color:'#7F77DD',day:'Wed',start:8, dur:2},
+  {code:'ISS 2101',name:'Management Information Systems',room:'',   mode:'physical',color:'#2B7ED4',day:'Wed',start:14,dur:3},
+  {code:'CPP 2202',name:'Application Programming with VB.Net',room:'Lab 1',mode:'physical',color:'#C94E22',day:'Thu',start:8, dur:2},
+  {code:'CSN 2202',name:'IS Security & Cryptography', room:'',      mode:'physical',color:'#4A8B0F',day:'Thu',start:15,dur:3},
+];
+rebuild();
+</script>
+</body>
+</html>
